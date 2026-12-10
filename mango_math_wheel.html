@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fff7f5"><title>Математика — колесо учасників</title>
+<style>
+:root{--ink:#383244;--muted:#817b88;--purple:#75618d;--red:#d85c68;--red2:#b94353;--pink:#fff0f0;--cream:#fffaf5;--line:#eee2df}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#fff8f2,#f8f3ff 55%,#fff3f3);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+.wrap{max-width:960px;margin:auto;padding:22px 16px 40px}.head{text-align:center;margin:4px 0 22px}.head .kicker{font-size:.73rem;letter-spacing:.18em;font-weight:800;color:var(--red2)}h1{font-size:clamp(1.9rem,5vw,3rem);margin:7px 0;color:#554765}.head p{margin:0;color:var(--muted)}
+.panel{background:#ffffffeb;border:1px solid var(--line);border-radius:23px;padding:20px;box-shadow:0 12px 34px #51445a0c}.panel h2{font-size:1.15rem;margin:0 0 5px}.muted{font-size:.88rem;color:var(--muted);margin:0 0 14px}
+.main{display:grid;grid-template-columns:1fr 1fr;gap:16px}.full{grid-column:1/-1}.wheelbox{position:relative;width:min(100%,350px);aspect-ratio:1;margin:3px auto 8px}.pointer{position:absolute;z-index:3;top:-5px;left:50%;transform:translateX(-50%);border-left:16px solid transparent;border-right:16px solid transparent;border-top:29px solid #574766}canvas{width:100%;height:100%}.center{text-align:center}.winner{min-height:36px;font-size:1.2rem;font-weight:850;color:var(--purple);margin:10px 0}.btnrow{display:flex;justify-content:center;flex-wrap:wrap;gap:9px}.btn{border:0;border-radius:13px;padding:12px 17px;font:inherit;font-weight:800;cursor:pointer;transition:.15s}.btn:hover:not(:disabled){transform:translateY(-2px)}.btn:disabled{opacity:.42;cursor:not-allowed}.primary{background:var(--purple);color:#fff;box-shadow:0 4px 0 #57476c}.red{background:var(--red);color:#fff;box-shadow:0 4px 0 var(--red2)}.light{background:#f0eaf6;color:#51465d}.pale{background:#fff0e9;color:#80504a}.status{font-size:.8rem;color:var(--muted);margin:10px 0 0;min-height:20px}
+.giftgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}.gift{border:2px solid #f4d2d2;border-radius:18px;background:linear-gradient(145deg,#fff1f1,#ffe0e2);min-height:145px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;color:#873e49;font-weight:800}.gift:hover:not(:disabled){transform:translateY(-3px);box-shadow:0 8px 18px #d85c6822}.gift:disabled{opacity:.45;cursor:not-allowed}.gift .boxemoji{font-size:3rem;filter:drop-shadow(0 3px 2px #a43d3d20)}.gift small{font-size:.73rem;color:#9d6870;font-weight:600}
+.task{border:1px solid var(--line);border-radius:17px;padding:17px;background:#fffdfb;min-height:150px}.tag{display:inline-block;border-radius:30px;padding:5px 10px;background:#f0eaf7;color:#67527f;font-size:.75rem;font-weight:850}.question{font-size:1.17rem;line-height:1.55;font-weight:650;margin:12px 0}.taskhint{font-size:.78rem;color:var(--muted)}.solution{background:#f0f7f1;border-radius:12px;padding:12px;margin-top:12px;line-height:1.5}.hidden{display:none}
+.roster{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.person{background:#faf6f3;border-radius:10px;padding:8px 9px;font-size:.78rem}.person.used{opacity:.42;text-decoration:line-through}.person.current{outline:2px solid #c4b2dc;background:#f4effa}.bottomnote{text-align:center;color:var(--muted);font-size:.76rem;margin-top:18px}
+@media(max-width:700px){.main{grid-template-columns:1fr}.full{grid-column:auto}.panel{padding:16px}.gift{min-height:120px}.gift .boxemoji{font-size:2.5rem}.roster{grid-template-columns:repeat(2,1fr)}}
+</style></head>
+<body><div class="wrap">
+<header class="head"><div class="kicker">МАТЕМАТИКА · MANGO</div><h1>Колесо учасників</h1><p>Обираємо учасника — обираємо коробочку — розв’язуємо завдання.</p></header>
+<main class="main">
+<section class="panel center">
+<h2>🎡 Обираємо учасника</h2><p class="muted">Кожен учасник випадає один раз, доки не завершиться список.</p>
+<div class="wheelbox"><div class="pointer"></div><canvas id="wheel" width="700" height="700"></canvas></div>
+<div class="winner" id="winner">Хто відповідатиме?</div>
+<div class="btnrow"><button class="btn primary" id="spin">Крутити колесо</button><button class="btn light" id="reroll" disabled>Переобрати учасника</button></div>
+<div class="status" id="status">Якщо учасника немає або він не готовий відповідати — натисни «Переобрати учасника».</div>
+</section>
+<section class="panel">
+<h2>🎁 Обираємо завдання</h2><p class="muted">Після вибору учасника натисни кнопку, щоб відкрити коробочки.</p>
+<div class="btnrow"><button class="btn red" id="showGifts" disabled>Обрати завдання</button></div>
+<div class="giftgrid hidden" id="gifts">
+<button class="gift" data-gift="0"><span class="boxemoji">🎁</span><span>Коробочка 1</span><small>Обери мене</small></button>
+<button class="gift" data-gift="1"><span class="boxemoji">🎁</span><span>Коробочка 2</span><small>Що всередині?</small></button>
+<button class="gift" data-gift="2"><span class="boxemoji">🎁</span><span>Коробочка 3</span><small>Сюрприз!</small></button>
+</div>
+<div class="task" id="task"><span class="tag">ЗАВДАННЯ</span><p class="question">Спочатку обери учасника на колесі.</p></div>
+<div class="solution hidden" id="solution"></div>
+<div class="btnrow" style="margin-top:14px"><button class="btn light" id="showAnswer" disabled>Показати відповідь</button><button class="btn primary" id="next" disabled>Наступний учасник →</button></div>
+</section>
+<section class="panel full">
+<h2>Список учасників</h2><p class="muted">Позначки показують, хто вже мав свій хід. Відсутнього або того, хто відмовився, можна переобрати без втрати його наступного ходу.</p>
+<div class="roster" id="roster"></div>
+</section>
+</main><div class="bottomnote">Математика · Перевіряємо знання та пригадуємо вивчене</div></div>
+<script>
+const students=["Басок Андрій", "Ботврук Єва", "Величко Маргарита", "Винник Єва", "Гайдученко Степан", "Голуб Вікторія", "Есаулова Марія", "Коротка Марія", "Куделіна Іванна", "Міненко Сніжана", "Погорілий Борислав", "Самофал Маріна", "Санюк Артем", "Степанов Максим", "Тимофєєва Анастасія", "Услиста Марія", "Швець Костянтин", "Шпак Макар"];
+const tasks=[
+["Ознаки подільності","Не виконуючи ділення, визнач, на які з чисел 2, 3, 5, 9 і 10 ділиться число 4 635.","Число ділиться на 3, 5 і 9: сума цифр 18, остання цифра 5."],
+["Розкладання на прості множники","Розклади число 180 на прості множники.","180 = 2² · 3² · 5."],
+["НСД і НСК","Знайди НСД чисел 48 і 72.","НСД(48; 72) = 24."],
+["НСД і НСК","Знайди НСК чисел 15 і 24.","НСК(15; 24) = 120."],
+["Взаємно прості числа","Чи є числа 25 і 42 взаємно простими? Поясни.","Так, їхній найбільший спільний дільник дорівнює 1."],
+["Основна властивість дробу","Заповни пропуск: 3/5 = ?/35.","3/5 = 21/35."],
+["Скорочення дробів","Скороти дріб 90/126 до нескоротного.","НСД(90;126)=18, тому 90/126 = 5/7."],
+["Порівняння дробів","Порівняй дроби 5/8 і 7/12.","5/8 = 15/24, 7/12 = 14/24, отже 5/8 > 7/12."],
+["Спільний знаменник","Зведи дроби 2/9 і 5/12 до найменшого спільного знаменника.","НСК(9;12)=36; отримуємо 8/36 і 15/36."],
+["Додавання дробів","Обчисли: 5/12 + 7/18.","15/36 + 14/36 = 29/36."],
+["Віднімання дробів","Обчисли: 7/8 − 1/6.","21/24 − 4/24 = 17/24."],
+["Дії з мішаними числами","Обчисли: 2 1/3 + 1 5/6.","2 1/3 + 1 5/6 = 4 1/6."],
+["Дії з мішаними числами","Обчисли: 5 1/4 − 2 2/3.","63/12 − 32/12 = 31/12 = 2 7/12."],
+["Множення дробів","Обчисли та скороти: 14/25 · 15/21.","Відповідь: 2/5."],
+["Ділення дробів","Обчисли: 5/8 : 15/16.","5/8 · 16/15 = 2/3."],
+["Дріб від числа","Знайди 3/8 від числа 320.","320 : 8 · 3 = 120."],
+["Число за його дробом","Знайди число, якщо 4/7 цього числа дорівнюють 32.","32 : 4 · 7 = 56."],
+["Задача на дроби","У класі 28 учнів. 3/7 із них відвідують математичний гурток. Скільки це учнів?","28 : 7 · 3 = 12 учнів."]
+];
+const $=id=>document.getElementById(id),canvas=$("wheel"),ctx=canvas.getContext("2d");
+const colors=["#f2cbd0","#d9c9ec","#f6dfaa","#c9e3d5","#f4c6a5","#c9dce9","#e9d2bd","#d7d0ed"];
+let remaining=[...students],current=null,currentTask=null,rotation=0,spinning=false,completed=new Set(),lastIndex=-1;
+function draw(rot=0){let n=students.length,c=350,r=325,a=2*Math.PI/n;ctx.clearRect(0,0,700,700);for(let i=0;i<n;i++){let st=rot+i*a-Math.PI/2;ctx.beginPath();ctx.moveTo(c,c);ctx.arc(c,c,r,st,st+a);ctx.closePath();ctx.fillStyle=colors[i%colors.length];ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=4;ctx.stroke();ctx.save();ctx.translate(c,c);ctx.rotate(st+a/2);ctx.textAlign="right";ctx.textBaseline="middle";ctx.fillStyle="#4a4052";let size=students[i].length>19?15:18;ctx.font=`700 ${size}px system-ui`;ctx.fillText(students[i],r-20,0);ctx.restore()}ctx.beginPath();ctx.arc(c,c,43,0,2*Math.PI);ctx.fillStyle="#fff";ctx.fill();ctx.fillStyle="#b84d5a";ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="bold 27px system-ui";ctx.fillText("М",c,c)}
+function roster(){let el=$("roster");el.innerHTML="";students.forEach(s=>{let d=document.createElement("div");d.className="person"+(completed.has(s)?" used":"")+(current===s?" current":"");d.textContent=s+(completed.has(s)?" ✓":"");el.appendChild(d)})}
+function resetTask(){currentTask=null;$("task").innerHTML='<span class="tag">ЗАВДАННЯ</span><p class="question">Обери одну з подарункових коробочок.</p>';$("solution").classList.add("hidden");$("solution").textContent="";$("showAnswer").disabled=true;$("next").disabled=true}
+function spin(){if(spinning)return;if(remaining.length===0){$("status").textContent="Усі учасники вже мали хід. Натисни «Почати нове коло»."; $("spin").textContent="Почати нове коло";return}let chosen=remaining[Math.floor(Math.random()*remaining.length)],idx=students.indexOf(chosen),arc=2*Math.PI/students.length;let targetMod=((-(idx+.5)*arc)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);let start=rotation,target=start+Math.PI*2*(5+Math.floor(Math.random()*2))+((targetMod-(start%(2*Math.PI))+2*Math.PI)%(2*Math.PI));let t0=performance.now(),dur=3200;spinning=true;$("spin").disabled=true;$("reroll").disabled=true;$("showGifts").disabled=true;$("gifts").classList.add("hidden");resetTask();function frame(now){let t=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-t,4);rotation=start+(target-start)*e;draw(rotation);if(t<1)requestAnimationFrame(frame);else{spinning=false;current=chosen;$("winner").textContent="Обраний учасник: "+chosen;$("status").textContent="Якщо учасник відсутній або відмовляється — натисни «Переобрати учасника»."; $("spin").disabled=false;$("spin").textContent="Крутити колесо";$("reroll").disabled=false;$("showGifts").disabled=false;roster()}}requestAnimationFrame(frame)}
+$("spin").onclick=()=>{if($("spin").textContent==="Почати нове коло"){remaining=[...students];completed.clear();current=null;$("spin").textContent="Крутити колесо";$("winner").textContent="Хто відповідатиме?";roster()}spin()};
+$("reroll").onclick=()=>{if(!current)return;current=null;$("winner").textContent="Учасника буде переобрано";$("status").textContent="Попередній учасник залишився у списку й може випасти пізніше."; $("reroll").disabled=true;$("showGifts").disabled=true;$("gifts").classList.add("hidden");resetTask();spin()};
+$("showGifts").onclick=()=>{if(!current)return;$("gifts").classList.remove("hidden");$("status").textContent="Нехай учасник обере коробочку."};
+function chooseGift(btn){let available=tasks.map((_,i)=>i).filter(i=>i!==lastIndex);if(!available.length)available=tasks.map((_,i)=>i);let idx=available[Math.floor(Math.random()*available.length)];lastIndex=idx;currentTask=idx;document.querySelectorAll(".gift").forEach(b=>b.style.outline="");btn.style.outline="3px solid #b94353";let t=tasks[idx];$("task").innerHTML=`<span class="tag">${t[0]}</span><p class="question">${t[1]}</p><div class="taskhint">Учасник: ${current}</div>`;$("solution").classList.add("hidden");$("solution").textContent="Відповідь: "+t[2];$("showAnswer").disabled=false;$("next").disabled=false}
+document.querySelectorAll(".gift").forEach(b=>b.onclick=()=>chooseGift(b));
+$("showAnswer").onclick=()=>{$("solution").classList.remove("hidden")};
+$("next").onclick=()=>{if(!current)return;completed.add(current);remaining=remaining.filter(s=>s!==current);current=null;$("winner").textContent="Хто відповідатиме наступним?";$("status").textContent="Натисни «Крутити колесо», щоб обрати наступного учасника.";$("spin").disabled=false;$("spin").textContent=remaining.length?"Крутити колесо":"Почати нове коло";$("reroll").disabled=true;$("showGifts").disabled=true;$("gifts").classList.add("hidden");document.querySelectorAll(".gift").forEach(b=>b.style.outline="");resetTask();roster()};
+draw();roster();
+</script></body></html>
